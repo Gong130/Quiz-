@@ -1,0 +1,38 @@
+:root { --header-bg: #f3f5f9; }
+body { margin: 0; background: #fff; }
+
+/* 左侧栏 */
+.aside { background: #f8fafc; border-right: 1px solid #e5e7eb; }
+.aside-title { padding: 14px 16px; color: #6b7280; }
+.menu { border-right: none; }
+.menu .el-menu-item .link { color: #6b6bff; }
+.menu .el-menu-item:hover { background: #eef2ff; }
+
+/* 顶部标题 */
+.header { background: var(--header-bg); display: flex; align-items: center; }
+.header h1 { margin: 0; font-size: 28px; font-weight: 700; }
+
+/* 工具条 */
+.toolbar { margin-bottom: 12px; }
+.toolbar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.toolbar-actions { margin-left: auto; display: flex; gap: 12px; }
+
+/* 题目工具条（行内表单间距） */
+.q-form .el-form-item { margin-right: 12px; }
+
+/* 表格与分页 */
+.pager { display: flex; justify-content: center; padding: 16px 0; }
+
+/* 题目表格：默认单行显示，超出省略（配合 show-overflow-tooltip） */
+.q-table .cell {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 小屏适配 */
+@media (max-width: 960px) {
+  .aside { display: none; }
+  .header h1 { font-size: 22px; }
+  .toolbar-row { gap: 8px; }
+}

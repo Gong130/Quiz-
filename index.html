@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quiz后台管理 </title>
+  <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="app">
+    <el-container style="height: 100vh">
+      <!-- 左侧菜单 -->
+      <el-aside width="220px" class="aside">
+        <div class="aside-title"><span>系统信息管理</span></div>
+        <el-menu :default-active="activeMenu" @select="onSelectMenu" class="menu">
+          <el-menu-item index="user"><span class="link">用户管理</span></el-menu-item>
+          <el-menu-item index="question"><span class="link">题目管理</span></el-menu-item>
+        </el-menu>
+      </el-aside>
+
+      <el-container>
+        <!-- 顶部标题 -->
+        <el-header class="header">
+          <h1>Quiz后台管理</h1>
+        </el-header>
+
+        <!-- 主区 -->
+        <el-main style="overflow:auto">
+          <!-- 工具条：用户管理（保持原样） -->
+          <el-card v-show="activeMenu==='user'" shadow="never" class="toolbar">
+            <div class="toolbar-row">
+              <el-input v-model="filters.keyword" placeholder="用户名" style="width: 200px" clearable />
+              <el-select v-model="filters.region1" placeholder="活动区域" style="width: 200px" clearable>
+                <el-option label="华北" value="nb" />
+                <el-option label="华东" value="ne" />
+                <el-option label="华南" value="ns" />
+              </el-select>
+              <div class="toolbar-actions">
+                <el-button type="primary" @click="onSearch">查询用户</el-button>
+                <el-button type="success" @click="onAdd">添加用户</el-button>
+              </div>
+            </div>
+          </el-card>
+
+          <!-- 工具条：题目管理（按截图样式） -->
+          <el-card v-show="activeMenu==='question'" shadow="never" class="toolbar">
+            <el-form inline class="q-form">
+              <el-form-item label="题目">
+                <el-input v-model="qFilters.keyword" placeholder="请输入题目关键词" style="width: 260px" clearable />
+              </el-form-item>
+              <el-form-item>
+                <el-button type="primary" @click="onSearchQuestion">查询</el-button>
+              </el-form-item>
+              <el-form-item>
+                <el-button type="success" @click="onAdd">添加题目</el-button>
+              </el-form-item>
+            </el-form>
+          </el-card>
+
+          <!-- 用户表格 -->
+          <el-card v-show="activeMenu==='user'" shadow="never">
+            <el-table :data="pagedUsers" border style="width: 100%">
+              <el-table-column prop="date" label="日期" width="160">
+                <template #default="{ row }">
+                  <el-icon style="margin-right:6px;"><i class="el-icon-time"></i></el-icon>
+                  {{ row.date }}
+                </template>
+              </el-table-column>
+              <el-table-column prop="name" label="用户名">
+                <template #default="{ row }">
+                  <el-tag type="info" effect="plain" size="small">{{ row.name }}</el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column prop="pwd" label="密码" width="160" />
+              <el-table-column label="操作" width="180">
+                <template #default="{ row }">
+                  <el-button size="small" @click="onEditUser(row)">编辑</el-button>
+                  <el-button size="small" type="danger" @click="onDeleteUser(row)">删除</el-button>
+                </template>
+              </el-table-column>
+            </el-table>
+            <div class="pager">
+              <el-pagination
+                background
+                layout="prev, pager, next, jumper"
+                :total="users.length"
+                :page-size="pageSize"
+                :current-page="pageUser"
+                @current-change="pageUser = $event"
+              />
+            </div>
+          </el-card>
+
+         <!-- 题目表格（横向滚动 + 单行省略 + 悬浮气泡） -->
+<el-card v-show="activeMenu==='question'" shadow="never" style="overflow-x:auto">
+  <el-table :data="pagedQuestions" border class="q-table" style="min-width: 1000px">
+    <el-table-column type="index" label="序号" width="80" />
+
+    <!-- 题目 -->
+    <el-table-column label="题目" min-width="320" show-overflow-tooltip>
+      <template #default="{ row }">
+        {{ row.title }}
+      </template>
+    </el-table-column>
+
+    <!-- 选项（把数组拼接成文本显示） -->
+    <el-table-column label="选项" min-width="420" show-overflow-tooltip>
+      <template #default="{ row }">
+        {{ Array.isArray(row.options) ? row.options.join('，') : (row.optionsText || '') }}
+      </template>
+    </el-table-column>
+
+    <!-- 答案 -->
+    <el-table-column label="答案" width="160" show-overflow-tooltip>
+      <template #default="{ row }">
+        {{ row.answer }}
+      </template>
+    </el-table-column>
+
+    <el-table-column label="操作" width="180" fixed="right">
+      <template #default="{ row }">
+        <el-button size="small" @click="onEditQuestion(row)">编辑</el-button>
+        <el-button size="small" type="danger" @click="onDeleteQuestion(row)">删除</el-button>
+      </template>
+    </el-table-column>
+  </el-table>
+
+  <div class="pager">
+    <el-pagination
+      background
+      layout="prev, pager, next, jumper"
+      :total="qTotal"
+      :page-size="pageSize"
+      :current-page="pageQuestion"
+      @current-change="pageQuestion = $event"
+    />
+  </div>
+</el-card>
+
+    <!-- 题目弹窗 -->
+    <el-dialog v-model="dlgQuestion" title="题目" width="650px">
+      <el-form label-width="90px" :model="qForm">
+        <el-form-item label="问题内容"><el-input v-model="qForm.title" placeholder="法国的首都是？" /></el-form-item>
+        <el-form-item label="选项A"><el-input v-model="qForm.a" /></el-form-item>
+        <el-form-item label="选项B"><el-input v-model="qForm.b" /></el-form-item>
+        <el-form-item label="选项C"><el-input v-model="qForm.c" /></el-form-item>
+        <el-form-item label="选项D"><el-input v-model="qForm.d" /></el-form-item>
+        <el-form-item label="答案"><el-input v-model="qForm.answer" placeholder="如：巴黎 / A / B ..." /></el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="dlgQuestion=false">取 消</el-button>
+        <el-button type="primary" @click="saveQuestion">确 定</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 用户弹窗 -->
+    <el-dialog v-model="dlgUser" title="用户" width="520px">
+      <el-form label-width="90px" :model="uForm">
+        <el-form-item label="日期"><el-date-picker v-model="uForm.date" type="date" placeholder="选择日期" style="width: 100%;" /></el-form-item>
+        <el-form-item label="用户名"><el-input v-model="uForm.name" /></el-form-item>
+        <el-form-item label="密码"><el-input v-model="uForm.pwd" type="password" /></el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="dlgUser=false">取 消</el-button>
+        <el-button type="primary" @click="saveUser">确 定</el-button>
+      </template>
+    </el-dialog>
+  </div>
+
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <script src="https://unpkg.com/element-plus"></script>
+  <script src="./main.js"></script>
+</body>
+</html>
